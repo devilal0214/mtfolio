@@ -14,6 +14,7 @@ specializations and the 14 skill districts (title, one-line description, colour,
     npm run build     # static site in dist/ — deploy to Vercel, Netlify, Cloudflare Pages, S3…
 
 ## Controls
-W A S D / arrows drive · Shift boost · Space brake · scroll zoom
-M site map (fast travel) · R résumé · C contact · H back to head office · Esc close
-Phones get an on-screen stick.
+W A S D / arrows drive · Shift boost · Space brake · click a building to drive there
+Drag to rotate · Q / E rotate · scroll, + / − to zoom · 0 reset view
+T guided tour (P pause · , previous · . next) · M site map · R résumé · C contact · H head office · N sound · Esc close
+Phones get an on-screen stick, tap to drive, pinch to zoom.

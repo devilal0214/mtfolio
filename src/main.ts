@@ -21,6 +21,7 @@ import {
   buildGround, buildCrane, buildSite, buildRover, buildCone, buildCrate, setBlock, Particles,
   type Site, type Cone, type Crate,
 } from './world'
+import { buildOuterGround, buildTrees, buildCity, buildMountains, Clouds } from './scenery'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -43,9 +44,9 @@ labels.setSize(innerWidth, innerHeight)
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(SKY)
-scene.fog = new THREE.Fog(SKY, 120, 270)
+scene.fog = new THREE.Fog(SKY, 150, 470)
 
-const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.5, 600)
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.5, 900)
 camera.position.set(90, 70, 90)
 
 scene.add(new THREE.HemisphereLight('#ffffff', '#9aa5b1', 1.7))
@@ -110,6 +111,29 @@ for (let tries = 0; cones.length < 64 && tries < 600; tries++) {
   scene.add(mesh)
   cones.push({ mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), hit: false })
 }
+
+// scenery: trees on the lot (kept off roads, pads and the routes in), city and mountains beyond the fence
+buildOuterGround(scene)
+const lanes: [THREE.Vector3, THREE.Vector3][] = []
+const toRing = (p: THREE.Vector3) => p.clone().setLength(RING)
+for (const s of allSites) lanes.push([s.pad, toRing(s.pad)])
+for (const c of crates) lanes.push([c.spot, toRing(c.spot)])
+lanes.push([new THREE.Vector3(20, 0, 20), toRing(new THREE.Vector3(20, 0, 20))])
+const treeOk = (x: number, z: number, r: number) => {
+  const p = new THREE.Vector3(x, 0, z)
+  const rr = Math.hypot(x, z)
+  if (Math.abs(rr - RING) < 8.5) return false
+  if (colliders.some((c) => c.p.distanceTo(p) < c.r + r + 4)) return false
+  if (allSites.some((s) => s.pad.distanceTo(p) < PAD_R + 5)) return false
+  if (crates.some((c) => c.spot.distanceTo(p) < 8)) return false
+  if (lanes.some(([a, b]) => distToSeg(p, a, b) < 5.5 + r)) return false
+  return cones.every((c) => c.mesh.position.distanceTo(p) > 2.5 + r)
+}
+const trees = buildTrees(scene, treeOk)
+for (const t of trees) colliders.push({ p: new THREE.Vector3(t.x, 0, t.z), r: 0.75 * t.s })
+buildCity(scene)
+buildMountains(scene)
+const clouds = new Clouds(scene)
 
 const particles = new Particles(scene, 700)
 
@@ -296,9 +320,12 @@ function closePanel(byUser = false) {
   panelCrate = null
   panelPinned = false
 }
+let panelHover = false
+panel.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') panelHover = true })
+panel.addEventListener('pointerleave', () => (panelHover = false))
 panel.addEventListener('click', (e) => {
   const t = e.target as HTMLElement
-  if (t.closest('.close')) closePanel(true)
+  if (t.closest('.close')) { closePanel(true); if (tour) pauseTour(true) }
   const go = t.closest<HTMLElement>('[data-goto]')
   if (go) driveTo(sites[Number(go.dataset.goto)])
   const gc = t.closest<HTMLElement>('[data-goto-crate]')
@@ -451,7 +478,7 @@ sound.subscribe((m) => {
 })
 
 // ── intro → play ────────────────────────────────────────────
-function start() {
+function start(viaTour = false) {
   sound.start()
   if (mode === 'play') return
   mode = 'play'
@@ -461,9 +488,9 @@ function start() {
   if (touch) $('joy').hidden = false
   else $('keys').hidden = false
   document.body.classList.add('playing')
-  setTimeout(() => toast(touch ? 'Tap any building to drive there, or steer with the stick. Drag to rotate, pinch to zoom.' : 'Click any building to drive there, or steer with W A S D. Drag to rotate.', 5000), 900)
+  if (!viaTour) setTimeout(() => toast(touch ? 'Tap any building to drive there, or steer with the stick. Drag to rotate, pinch to zoom.' : 'Click any building to drive there, or steer with W A S D. Drag to rotate.', 5000), 900)
 }
-$('startBtn').addEventListener('click', start)
+$('startBtn').addEventListener('click', () => start())
 $('resumeBtn').addEventListener('click', () => openSheet('resume'))
 
 // ── autopilot: pick a destination and the rover drives itself there ──
@@ -489,11 +516,13 @@ function plan(from: THREE.Vector3, to: THREE.Vector3) {
   pts.push(to.clone())
   return pts
 }
-function driveTo(target: Site | Crate | THREE.Vector3) {
+function driveTo(target: Site | Crate | THREE.Vector3, fromTour = false) {
+  if (!fromTour && tour) endTour()
   if (mode === 'intro') start()
   sound.start()
   const dest = target instanceof THREE.Vector3 ? target.clone().setY(0) : 'spot' in target ? target.spot : target.pad
   if (panelSite || panelCrate) closePanel(true)
+  if (dismissed === target) dismissed = null
   auto = { pts: plan(car.pos, dest), i: 0, stuck: 0, reverse: 0, goal: dest.clone(), dest: target instanceof THREE.Vector3 ? null : target }
 }
 function cancelAuto() {
@@ -603,7 +632,11 @@ function resetView() {
 addEventListener('keydown', (e) => {
   if (mode === 'play') sound.start()
   if (e.key === 'Escape') {
-    if (!closeSheets()) closePanel(true)
+    if (closeSheets()) return
+    if (panelSite || panelCrate) {
+      closePanel(true)
+      if (tour) pauseTour(true)
+    } else if (tour) endTour()
     return
   }
   if (sheetOpen()) return
@@ -618,6 +651,10 @@ addEventListener('keydown', (e) => {
   if (k === '-' || k === '_') return void setZoom(zoom * 1.25)
   if (k === '0') return resetView()
   if (k === 'n') return sound.toggle()
+  if (k === 't') return void (tour ? endTour() : startTour())
+  if (tour && k === 'p') return pauseTour(!tour.paused)
+  if (tour && (k === '.' || k === ']')) return void tourNext()
+  if (tour && (k === ',' || k === '[')) return void tourPrev()
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault()
   keys.add(k)
 })
@@ -701,7 +738,7 @@ canvas.addEventListener('pointermove', (e) => {
     const dy = e.clientY - drag.lastY
     const now = performance.now()
     yawTarget -= dx * 0.0065
-    pitchTarget = THREE.MathUtils.clamp(pitchTarget + dy * 0.004, 0.32, 1.32)
+    pitchTarget = THREE.MathUtils.clamp(pitchTarget + dy * 0.004, 0.16, 1.32)
     drag.vx = dx / Math.max(1, now - drag.lastT)
     drag.lastT = now
   }
@@ -853,7 +890,7 @@ function onBuilt(s: Site) {
     finished = true
     toast(`Every building is up: ${totalSkills} skills across ${districts.length} disciplines.`, 5000)
     finale()
-    setTimeout(() => openSheet('contact'), 3200)
+    if (!tour) setTimeout(() => openSheet('contact'), 3200)
   } else {
     toast(`${s.district!.title} is up. ${sites.length - built.length} to go.`)
   }
@@ -894,9 +931,11 @@ function drive(dt: number) {
       steer = THREE.MathUtils.clamp(diff * 2.2, -1, 1)
       throttle = Math.min(1, Math.hypot(joy.x, joy.y)) * (Math.abs(diff) > 2.3 ? 0.35 : 1)
     }
-    if (throttle !== 0 || steer !== 0) cancelAuto()
-    else {
-      const ap = autopilot(dt)
+    if (throttle !== 0 || steer !== 0) {
+      cancelAuto()
+      if (tour && !tour.paused) pauseTour(true)
+    } else {
+      const ap = tour?.paused ? null : autopilot(dt)
       if (ap) [throttle, steer] = ap
     }
     // Q / E rotate the view
@@ -1055,6 +1094,13 @@ function drawMinimap() {
   mctx.arc(R, R, RING * (R / (WORLD_R + 6)), 0, Math.PI * 2)
   mctx.stroke()
   const u = MMD
+  mctx.fillStyle = '#9db58c'
+  for (const tr of trees) {
+    const [x, y] = toMap(tr.x, tr.z, R)
+    mctx.beginPath()
+    mctx.arc(x, y, 1.6 * u, 0, Math.PI * 2)
+    mctx.fill()
+  }
   for (const s of allSites) {
     const [x, y] = toMap(s.center.x, s.center.z, R)
     const col = s.district ? s.district.color : INK
@@ -1165,6 +1211,7 @@ function frame() {
 
   drive(dt)
   const on = mode === 'play' ? checkPads() : null
+  updateTour(dt)
   for (const s of sites) updateSite(s, dt)
   particles.update(dt)
   crane.update(t)
@@ -1191,7 +1238,7 @@ function frame() {
 
   // guide arrow
   let target: THREE.Vector3 | null = null
-  if (mode === 'play' && !on) {
+  if (mode === 'play' && !on && !tour) {
     const a = nextUnbuilt()?.pad
     const b = nextCrate()?.spot
     target = a && b ? (a.distanceTo(car.pos) < b.distanceTo(car.pos) ? a : b) : (a ?? b ?? null)
@@ -1216,6 +1263,7 @@ function frame() {
 
   updateCamera(dt, t)
   drawRoute(t)
+  clouds.update(dt, camera, mode === 'play' ? car.pos : camTarget)
 
   pickT -= dt
   if (mode === 'play' && !touch && pickT <= 0 && !drag.moved) {
@@ -1245,9 +1293,145 @@ addEventListener('resize', () => {
   labels.setSize(innerWidth, innerHeight)
 })
 
+
+// ── guided tour: the rover visits every stop on its own, holds so you can read, then moves on ──
+type Stop = Site | Crate
+const isCrate = (s: Stop): s is Crate => 'spot' in s
+// head office, then round the project yard, then round the districts starting from the nearest one
+const tourStops: Stop[] = (() => {
+  const last = crates[crates.length - 1].spot
+  const a = Math.atan2(last.z, last.x)
+  let first = 0
+  let best = Infinity
+  sites.forEach((s, i) => {
+    const d = Math.abs(wrap(Math.atan2(s.pad.z, s.pad.x) - a))
+    if (d < best) { best = d; first = i }
+  })
+  return [hq, ...crates, ...sites.slice(first), ...sites.slice(0, first)]
+})()
+const stopName = (s: Stop) => (isCrate(s) ? projects[s.index].name : s.district ? s.district.title : 'Head office')
+/** Seconds to leave a stop on screen: enough to read what the panel shows. */
+function holdFor(s: Stop) {
+  if (isCrate(s)) {
+    const pr = projects[s.index]
+    const words = [pr.line, ...pr.points].join(' ').split(/\s+/).length
+    return THREE.MathUtils.clamp(4 + words / 5, 8, 15)
+  }
+  if (!s.district) return 11
+  return THREE.MathUtils.clamp(5 + s.skills.length * 0.3 + (s.district.live ? 6 : 0), 8, 16)
+}
+
+interface Tour { i: number; phase: 'drive' | 'wait' | 'hold'; hold: number; holdMax: number; paused: boolean; tries: number }
+let tour: Tour | null = null
+const tourEl = $('tour')
+
+function startTour(from = 0) {
+  if (mode === 'intro') start(true)
+  closeSheets()
+  tour = { i: from, phase: 'drive', hold: 0, holdMax: 1, paused: false, tries: 0 }
+  document.body.classList.add('touring')
+  tourEl.hidden = false
+  goStop(from)
+}
+function goStop(i: number) {
+  if (!tour) return
+  tour.i = THREE.MathUtils.clamp(i, 0, tourStops.length - 1)
+  tour.phase = 'drive'
+  tour.tries = 0
+  tour.hold = tour.holdMax = holdFor(tourStops[tour.i])
+  tour.paused = false
+  driveTo(tourStops[tour.i], true)
+  renderTour()
+}
+function endTour(done = false) {
+  if (!tour) return
+  tour = null
+  document.body.classList.remove('touring')
+  tourEl.hidden = true
+  cancelAuto()
+  if (done) {
+    toast('That is the whole site. Thanks for taking the tour.', 4000)
+    setTimeout(() => openSheet('contact'), 1400)
+  }
+}
+function pauseTour(paused: boolean) {
+  if (!tour) return
+  tour.paused = paused
+  if (!paused) {
+    // picked up again somewhere else: go back to this stop
+    const s = tourStops[tour.i]
+    if (panelSite !== s && panelCrate !== s) {
+      tour.phase = 'drive'
+      tour.tries = 0
+      driveTo(s, true)
+    }
+  }
+  renderTour()
+}
+const tourNext = () => tour && (tour.i >= tourStops.length - 1 ? endTour(true) : goStop(tour.i + 1))
+const tourPrev = () => tour && goStop(tour.i - 1)
+
+function updateTour(dt: number) {
+  if (!tour || mode !== 'play') return
+  const s = tourStops[tour.i]
+  if (tour.paused || sheetOpen()) return renderTour()
+  if (tour.phase === 'drive' && !auto) {
+    if (panelSite === s || panelCrate === s) tour.phase = 'wait'
+    else if (++tour.tries <= 3) driveTo(s, true) // the autopilot stopped short: try again
+    else {
+      // still not there: show the stop anyway
+      if (isCrate(s)) openCrate(s, true)
+      else {
+        openPanel(s, true)
+        if (s.district && s.buildT < 0) { s.buildT = 0; s.marker.visible = false }
+      }
+      tour.phase = 'wait'
+    }
+  }
+  if (tour.phase === 'wait' && (isCrate(s) || !s.district || s.built)) tour.phase = 'hold'
+  if (tour.phase === 'hold') {
+    if (!panelHover) tour.hold -= dt
+    if (tour.hold <= 0) return void tourNext()
+  }
+  renderTour()
+}
+
+let tourShown = ''
+function renderTour() {
+  if (!tour) return
+  const s = tourStops[tour.i]
+  const last = tour.i === tourStops.length - 1
+  const left = Math.ceil(Math.max(0, tour.hold))
+  const status = tour.paused || sheetOpen() ? 'Paused'
+    : tour.phase === 'drive' ? 'On the way'
+    : tour.phase === 'wait' ? 'Raising the building'
+    : panelHover ? 'Held while you read'
+    : last ? `Tour ends in ${left}s` : `Next stop in ${left}s`
+  const key = `${tour.i}|${status}|${tour.paused}`
+  if (key !== tourShown) {
+    tourShown = key
+    $('tourStep').textContent = `Stop ${tour.i + 1} of ${tourStops.length}`
+    $('tourStatus').textContent = status
+    $('tourTitle').textContent = stopName(s)
+    const play = $('tourPlay')
+    play.classList.toggle('is-paused', tour.paused)
+    play.setAttribute('aria-label', tour.paused ? 'Resume tour' : 'Pause tour')
+    ;($('tourPrev') as HTMLButtonElement).disabled = tour.i === 0
+  }
+  const k = tour.phase === 'hold' ? 1 - tour.hold / tour.holdMax : 0
+  $('tourFill').style.transform = `scaleX(${k.toFixed(3)})`
+}
+
+$('tourPlay').addEventListener('click', () => tour && pauseTour(!tour.paused))
+$('tourNext').addEventListener('click', () => tourNext())
+$('tourPrev').addEventListener('click', () => tourPrev())
+$('tourEnd').addEventListener('click', () => endTour())
+$('tourBtn').addEventListener('click', () => (tour ? endTour() : startTour()))
+$('tourIntroBtn').addEventListener('click', () => startTour())
+
 // initial pose
 camTarget.set(0, 2, 0)
 rover.root.position.copy(car.pos)
 rover.root.rotation.y = car.heading
 frame()
-if (import.meta.env.DEV) Object.assign(window, { __g: { camera, allSites, ray, ndc, scene, sound, car, driveTo: (i: number) => driveTo(sites[i]), getAuto: () => auto } })
+if (import.meta.env.DEV) Object.assign(window, { __g: { camera, allSites, ray, ndc, scene, sound, car, driveTo: (i: number) => driveTo(sites[i]), getAuto: () => auto, getTour: () => tour, tourStops, view: (p: number, z: number) => { pitchTarget = p; setZoom(z) } } })

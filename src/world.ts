@@ -50,14 +50,22 @@ const win = () => (_win ??= windowTexture())
 
 // ── ground, roads, fences ───────────────────────────────────
 export function buildGround(scene: THREE.Scene) {
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(260, 96), mat(GROUND, { flatShading: false }))
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(560, 96), mat(GROUND, { flatShading: false }))
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)
 
-  const grid = new THREE.GridHelper(260, 104, '#c3c9cf', '#c9ced4')
-  ;(grid.material as THREE.Material).transparent = true
-  ;(grid.material as THREE.Material).opacity = 0.55
+  // survey grid, clipped to the lot so it stops at the fence
+  const gp: number[] = []
+  const GR = WORLD_R + 3
+  for (let c = -GR + 2.5; c < GR; c += 2.5) {
+    const h = Math.sqrt(GR * GR - c * c)
+    gp.push(c, 0, -h, c, 0, h, -h, 0, c, h, 0, c)
+  }
+  const grid = new THREE.LineSegments(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)),
+    new THREE.LineBasicMaterial({ color: '#c3c9cf', transparent: true, opacity: 0.55 }),
+  )
   grid.position.y = 0.01
   scene.add(grid)
 

@@ -41,6 +41,7 @@
         <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span class="mute-label">Sound on</span>
       </button>
+      <button id="tourBtn" title="The rover visits every stop on its own (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Tour</button>
       <button data-open="map"><kbd>M</kbd>Site map</button>
       <button data-open="resume"><kbd>R</kbd>Résumé</button>
       <button class="primary" data-open="contact">Hire Manish</button>
@@ -61,6 +62,20 @@
       <span><kbd>N</kbd> sound</span>
     </div>
 
+    <div class="tour" id="tour" hidden role="region" aria-label="Guided tour">
+      <div class="t-ctrl">
+        <button id="tourPrev" aria-label="Previous stop" title="Previous stop ( , )"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5.5v13L9 12z" class="f"/></svg></button>
+        <button id="tourPlay" class="t-play" aria-label="Pause tour" title="Pause or resume (P)"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" class="f"/></svg></button>
+        <button id="tourNext" aria-label="Next stop" title="Next stop ( . )"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5v13L15 12z" class="f"/><path d="M18 5v14"/></svg></button>
+      </div>
+      <div class="t-info" aria-live="polite">
+        <p class="t-meta"><span id="tourStep">Stop 1 of 25</span><span id="tourStatus">On the way</span></p>
+        <p class="t-title" id="tourTitle">Head office</p>
+        <div class="t-bar"><i id="tourFill"></i></div>
+      </div>
+      <button id="tourEnd" class="t-end" aria-label="End tour" title="End tour (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
     <div class="joy" id="joy" hidden><div class="joy-knob" id="joyKnob"></div></div>
 
     <!-- Intro -->
@@ -69,9 +84,10 @@
         <p class="wordmark" id="introName">Manish</p>
         <h1 id="introHeadline">Full-stack engineer who builds web software and keeps it running.</h1>
         <p class="lede" id="introLede"></p>
-        <p class="how">This page is a construction lot. Each building is one discipline, each block one skill. Drive onto a pad, or just click a building and the rover drives itself there.</p>
+        <p class="how">This page is a construction lot. Each building is one discipline, each block one skill. Drive onto a pad, click a building and the rover drives itself there, or sit back and take the guided tour.</p>
         <div class="cta">
           <button class="btn primary" id="startBtn">Start the rover</button>
+          <button class="btn ghost" id="tourIntroBtn">Take the guided tour</button>
           <button class="btn ghost" id="resumeBtn">Read the plain résumé</button>
         </div>
       </div>
