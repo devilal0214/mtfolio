@@ -18,8 +18,8 @@ function socials(extra = '') {
 }
 import {
   INK, SIGNAL, SKY, RING, PAD_R, WORLD_R,
-  buildGround, buildCrane, buildSite, buildRover, buildCone, buildCrate, setBlock, Particles,
-  type Site, type Cone, type Crate,
+  buildGround, buildCrane, buildSite, buildRover, buildCone, buildCrate, setBlock, Particles, buildRamp, rampHeight, RAMP,
+  type Site, type Ramp, type Cone, type Crate,
 } from './world'
 import { buildOuterGround, buildTrees, buildCity, buildMountains, Clouds } from './scenery'
 
@@ -119,6 +119,59 @@ const toRing = (p: THREE.Vector3) => p.clone().setLength(RING)
 for (const s of allSites) lanes.push([s.pad, toRing(s.pad)])
 for (const c of crates) lanes.push([c.spot, toRing(c.spot)])
 lanes.push([new THREE.Vector3(20, 0, 20), toRing(new THREE.Vector3(20, 0, 20))])
+// jump ramps on the ring road, each placed in the widest gap between the routes that lead off it
+const ramps: Ramp[] = (() => {
+  const exits = lanes.map(([, b]) => Math.atan2(b.z, b.x))
+  const gap = (a: number) => Math.min(...exits.map((e) => Math.abs(Math.atan2(Math.sin(a - e), Math.cos(a - e)))))
+  const out: Ramp[] = []
+  for (let k = 0; k < 4; k++) {
+    let best = 0
+    let bestGap = -1
+    for (let j = -30; j <= 30; j++) {
+      const a = (k / 4) * Math.PI * 2 + 0.4 + j * 0.02
+      const g = gap(a)
+      if (g > bestGap) { bestGap = g; best = a }
+    }
+    out.push(buildRamp(scene, best, RING))
+  }
+  // a few more out in the open ground, clear of buildings, roads, routes in and each other
+  const free = (p: THREE.Vector3, dir: THREE.Vector3) => {
+    const r = Math.hypot(p.x, p.z)
+    if (r < 30 || r > WORLD_R - 12 || Math.abs(r - RING) < 16) return false
+    if (colliders.some((c) => c.p.distanceTo(p) < c.r + 11)) return false
+    if (allSites.some((s) => s.pad.distanceTo(p) < PAD_R + 11)) return false
+    if (crates.some((c) => c.spot.distanceTo(p) < 15)) return false
+    if (lanes.some(([a, b]) => distToSeg(p, a, b) < 12)) return false
+    if (cones.some((c) => c.mesh.position.distanceTo(p) < 9)) return false
+    // the run-up and landing must be clear too
+    const a = p.clone().addScaledVector(dir, -24)
+    const b = p.clone().addScaledVector(dir, 24)
+    if (Math.hypot(a.x, a.z) > WORLD_R - 4 || Math.hypot(b.x, b.z) > WORLD_R - 4) return false
+    if (colliders.some((c) => distToSeg(c.p, a, b) < c.r + 6)) return false
+    if (cones.some((c) => distToSeg(c.mesh.position, a, b) < 5)) return false
+    return out.every((o) => o.p.distanceTo(p) > 30)
+  }
+  const want = [2, 3] // inside the ring road, outside it
+  for (const [zone, n] of want.entries()) {
+    let placed = 0
+    for (let tries = 0; placed < n && tries < 500; tries++) {
+      const a = rand() * Math.PI * 2
+      const r = zone === 0 ? 30 + rand() * 14 : 76 + rand() * 30
+      const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)
+      const turn = rand() * Math.PI
+      const dir = new THREE.Vector3(-Math.sin(a + turn), 0, Math.cos(a + turn))
+      if (!free(p, dir)) continue
+      out.push(buildRamp(scene, a, r, turn))
+      placed++
+    }
+  }
+  return out
+})()
+const groundAt = (x: number, z: number) => {
+  let h = 0
+  for (const r of ramps) h = Math.max(h, rampHeight(r, x, z))
+  return h
+}
 const treeOk = (x: number, z: number, r: number) => {
   const p = new THREE.Vector3(x, 0, z)
   const rr = Math.hypot(x, z)
@@ -127,6 +180,8 @@ const treeOk = (x: number, z: number, r: number) => {
   if (allSites.some((s) => s.pad.distanceTo(p) < PAD_R + 5)) return false
   if (crates.some((c) => c.spot.distanceTo(p) < 8)) return false
   if (lanes.some(([a, b]) => distToSeg(p, a, b) < 5.5 + r)) return false
+  // keep a clear run-up and landing in line with every ramp
+  if (ramps.some((rp) => distToSeg(p, rp.p.clone().addScaledVector(rp.t, -24), rp.p.clone().addScaledVector(rp.t, 24)) < RAMP.w / 2 + 3 + r)) return false
   return cones.every((c) => c.mesh.position.distanceTo(p) > 2.5 + r)
 }
 const trees = buildTrees(scene, treeOk)
@@ -147,6 +202,10 @@ const car = {
   steer: 0,
   accel: 0,
   odo: 0,
+  y: 0, // height above the ground (ramps)
+  vy: 0,
+  air: false,
+  pitch: 0,
 }
 rover.wheels.forEach((w) => (w.rotation.order = 'YXZ'))
 
@@ -176,6 +235,8 @@ let panelCrate: Crate | null = null
 let dismissed: Site | Crate | null = null // closed by the user while parked on its pad
 const sound = new Sound()
 let shake = 0
+// big jumps play in slow motion while the camera circles the car once
+const slow = { on: false, scale: 1, yaw0: 0 }
 let finished = false
 const keys = new Set<string>()
 const joy = { x: 0, y: 0, active: false }
@@ -962,11 +1023,20 @@ function drive(dt: number) {
   car.accel = THREE.MathUtils.lerp(car.accel, (car.speed - prev) / Math.max(dt, 1e-4), 0.1)
   car.steer = THREE.MathUtils.lerp(car.steer, steer, Math.min(1, dt * 10))
   sound.update(car.speed, throttle, boost && throttle > 0, dt)
-  const grip = Math.min(1, Math.abs(car.speed) / 6) * Math.sign(car.speed || 1)
+  const grip = Math.min(1, Math.abs(car.speed) / 6) * Math.sign(car.speed || 1) * (car.air ? 0.3 : 1)
   car.heading += car.steer * 2.4 * grip * dt
 
   fwd.set(Math.sin(car.heading), 0, Math.cos(car.heading))
+  const prevX = car.pos.x
+  const prevZ = car.pos.z
   car.pos.addScaledVector(fwd, car.speed * dt)
+  // ramps: a side wall too tall to drive up stops the car
+  if (!car.air && groundAt(car.pos.x, car.pos.z) - car.y > 0.7) {
+    car.pos.x = prevX
+    car.pos.z = prevZ
+    if (Math.abs(car.speed) > 5) sound.thump(Math.min(1, Math.abs(car.speed) / 22))
+    car.speed *= -0.3
+  }
   car.odo += Math.abs(car.speed * dt)
 
   // collisions
@@ -1021,8 +1091,57 @@ function drive(dt: number) {
     }
   }
 
+  // height: follow the ramp surface, leave it when it falls away faster than gravity, land with a bump
+  const GRAV = 24
+  const hf = groundAt(car.pos.x + fwd.x * 1.5, car.pos.z + fwd.z * 1.5)
+  const hr = groundAt(car.pos.x - fwd.x * 1.5, car.pos.z - fwd.z * 1.5)
+  const ground = (hf + hr + 2 * groundAt(car.pos.x, car.pos.z)) / 4
+  if (!car.air) {
+    const vy = (ground - car.y) / Math.max(dt, 1e-4)
+    if (car.vy > 1.5 && (vy - car.vy) / Math.max(dt, 1e-4) < -GRAV * 1.4) {
+      car.air = true // launched
+      if (car.vy > 5 && !tour && !reduced) {
+        slow.on = true
+        slow.yaw0 = yawTarget
+      }
+      car.vy += Math.abs(car.speed) * 0.04
+      sound.whoosh()
+    } else {
+      car.y = ground
+      car.vy = vy
+      car.pitch = THREE.MathUtils.lerp(car.pitch, Math.atan2(hf - hr, 3), Math.min(1, dt * 14))
+    }
+  }
+  if (car.air) {
+    car.vy -= GRAV * dt
+    car.y += car.vy * dt
+    car.pitch = THREE.MathUtils.lerp(car.pitch, Math.atan2(car.vy, Math.abs(car.speed) + 4) * 0.7, Math.min(1, dt * 3))
+    if (car.y <= ground) {
+      const hit = -car.vy
+      car.y = ground
+      car.vy = 0
+      car.air = false
+      if (slow.on) {
+        slow.on = false
+        // finish the circle so the view ends where it started
+        yawTarget = slow.yaw0 + Math.PI * 2 * Math.ceil((yawTarget - slow.yaw0) / (Math.PI * 2) - 0.05)
+      }
+      if (hit > 4) {
+        sound.thump(Math.min(1, hit / 12))
+        if (!reduced) shake = Math.min(1, shake + hit * 0.05)
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2
+          _v.set(car.pos.x + Math.cos(a) * 1.6, ground + 0.2, car.pos.z + Math.sin(a) * 1.6)
+          particles.emit(_v, new THREE.Vector3(Math.cos(a) * 3, 1.5 + Math.random() * 2, Math.sin(a) * 3), '#cfd4da', 0.35 + Math.random() * 0.4, 0.8)
+        }
+      }
+    }
+  }
+
   // visuals
   rover.root.position.copy(car.pos)
+  rover.root.position.y = car.y
+  rover.root.rotation.x = -car.pitch
   rover.root.rotation.y = car.heading
   rover.body.rotation.x = THREE.MathUtils.clamp(-car.accel * 0.004, -0.08, 0.08)
   rover.body.rotation.z = THREE.MathUtils.clamp(-car.steer * car.speed * 0.004, -0.07, 0.07)
@@ -1033,7 +1152,7 @@ function drive(dt: number) {
   })
 
   dustT -= dt
-  if (Math.abs(car.speed) > 7 && dustT <= 0) {
+  if (Math.abs(car.speed) > 7 && dustT <= 0 && !car.air) {
     dustT = boost ? 0.02 : 0.04
     for (const side of [-1.2, 1.2]) {
       _v.set(side, 0.3, -1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.heading).add(car.pos)
@@ -1100,6 +1219,16 @@ function drawMinimap() {
   mctx.arc(R, R, RING * (R / (WORLD_R + 6)), 0, Math.PI * 2)
   mctx.stroke()
   const u = MMD
+  mctx.strokeStyle = SIGNAL
+  mctx.lineWidth = 5 * u
+  for (const rp of ramps) {
+    const [x1, y1] = toMap(rp.p.x - rp.t.x * 6, rp.p.z - rp.t.z * 6, R)
+    const [x2, y2] = toMap(rp.p.x + rp.t.x * 6, rp.p.z + rp.t.z * 6, R)
+    mctx.beginPath()
+    mctx.moveTo(x1, y1)
+    mctx.lineTo(x2, y2)
+    mctx.stroke()
+  }
   mctx.fillStyle = '#9db58c'
   for (const tr of trees) {
     const [x, y] = toMap(tr.x, tr.z, R)
@@ -1177,7 +1306,7 @@ function updateCamera(dt: number, t: number) {
     camera.position.lerp(camWant, 1 - Math.exp(-dt * 1.5))
   } else {
     fwd.set(Math.sin(car.heading), 0, Math.cos(car.heading))
-    const look = car.pos.clone().addScaledVector(fwd, car.speed * 0.35).setY(1.5)
+    const look = car.pos.clone().addScaledVector(fwd, car.speed * 0.35).setY(1.5 + car.y * 0.6)
     let dist = zoom
     // on a pad: frame the rover and its building together, clear of the side panel
     if (panelSite && !panelPinned) {
@@ -1212,7 +1341,10 @@ const clock = new THREE.Clock()
 let mmT = 0
 let pickT = 0
 function frame() {
-  const dt = Math.min(clock.getDelta(), 1 / 30)
+  const raw = Math.min(clock.getDelta(), 1 / 30)
+  slow.scale += ((slow.on && car.air ? 0.3 : 1) - slow.scale) * Math.min(1, raw * (slow.on ? 8 : 4))
+  if (slow.on && car.air) yawTarget += raw * 1.7
+  const dt = raw * slow.scale
   const t = clock.elapsedTime
 
   drive(dt)
@@ -1238,9 +1370,9 @@ function frame() {
     c.doorR.rotation.y = 1.95 * e
     if (mode === 'play') c.label.classList.toggle('far', Math.hypot(car.pos.x - c.center.x, car.pos.z - c.center.z) > zoom * 1.1 + 6)
   }
-  // beacon flash
+  // tail lights brighten under braking
   const bm = rover.beacon.material as THREE.MeshStandardMaterial
-  bm.emissiveIntensity = 0.6 + Math.max(0, Math.sin(t * 9)) * 1.6
+  bm.emissiveIntensity = THREE.MathUtils.lerp(bm.emissiveIntensity, car.accel < -4 || keys.has(' ') ? 3 : 0.9, Math.min(1, dt * 12))
 
   // guide arrow
   let target: THREE.Vector3 | null = null
@@ -1267,7 +1399,7 @@ function frame() {
     }
   }
 
-  updateCamera(dt, t)
+  updateCamera(raw, t)
   drawRoute(t)
   clouds.update(dt, camera, mode === 'play' ? car.pos : camTarget)
 
@@ -1440,4 +1572,4 @@ camTarget.set(0, 2, 0)
 rover.root.position.copy(car.pos)
 rover.root.rotation.y = car.heading
 frame()
-if (import.meta.env.DEV) Object.assign(window, { __g: { camera, allSites, ray, ndc, scene, sound, car, driveTo: (i: number) => driveTo(sites[i]), getAuto: () => auto, getTour: () => tour, tourStops, view: (p: number, z: number) => { pitchTarget = p; setZoom(z) } } })
+if (import.meta.env.DEV) Object.assign(window, { __g: { ramps, camera, allSites, ray, ndc, scene, sound, car, driveTo: (i: number) => driveTo(sites[i]), getAuto: () => auto, getTour: () => tour, tourStops, view: (p: number, z: number) => { pitchTarget = p; setZoom(z) } } })

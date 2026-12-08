@@ -313,45 +313,196 @@ export function setBlock(site: Site, k: number, drop: number, squash = 1) {
 
 // ── the rover ───────────────────────────────────────────────
 export function buildRover() {
+  // A low mid-engine supercar: smooth extruded body, black glass canopy, rear wing, alloy wheels.
   const root = new THREE.Group()
+  root.rotation.order = 'YXZ'
   const body = new THREE.Group()
   root.add(body)
-  const yellow = mat(SIGNAL)
-  const dark = mat(INK)
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.8, 3.4), yellow)
-  chassis.position.y = 0.95
-  const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.4, 0.4), dark)
-  bumper.position.set(0, 0.7, 1.8)
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 1.5), dark)
-  cabin.position.set(0, 1.9, -0.45)
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.6, 0.05), mat('#9cc3ff', { emissive: '#3b6fd8', emissiveIntensity: 0.35 }))
-  glass.position.set(0, 2.05, 0.31)
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.14, 3.42), dark)
-  stripe.position.y = 1.15
-  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.32, 8), mat('#ff7a1a', { emissive: '#ff5a00', emissiveIntensity: 1.2 }))
-  beacon.position.set(0.55, 2.62, -0.6)
-  const lights: THREE.Mesh[] = []
-  for (const x of [-0.75, 0.75]) {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.08), mat('#ffffff', { emissive: '#fff6d8', emissiveIntensity: 1 }))
-    l.position.set(x, 1.05, 1.71)
-    lights.push(l)
-  }
-  body.add(chassis, bumper, cabin, glass, stripe, beacon, ...lights)
+  const paint = new THREE.MeshPhysicalMaterial({ color: SIGNAL, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 })
+  const carbon = new THREE.MeshStandardMaterial({ color: '#15191f', roughness: 0.5, metalness: 0.3 })
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#0d1420', roughness: 0.08, metalness: 0.6, clearcoat: 1 })
 
+  // side profile (x = along the car, nose at +x), extruded across its width
+  const extrude = (pts: [number, number][], width: number, bevel: number) => {
+    const sh = new THREE.Shape()
+    sh.moveTo(pts[0][0], pts[0][1])
+    for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1])
+    sh.closePath()
+    const g = new THREE.ExtrudeGeometry(sh, { depth: width - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 8 })
+    g.translate(0, 0, -(width - bevel * 2) / 2)
+    g.rotateY(-Math.PI / 2) // shape x -> car z (forward)
+    g.computeVertexNormals()
+    return g
+  }
+  const shell = new THREE.Mesh(extrude([
+    [-1.98, 0.34], [-2.02, 0.74], [-1.94, 0.98], [-1.2, 1.04], [0.2, 1.02], [0.95, 0.98],
+    [1.55, 0.84], [1.95, 0.66], [2.08, 0.48], [2.02, 0.32], [1.4, 0.3], [-1.4, 0.3],
+  ], 2.12, 0.16), paint)
+  const canopy = new THREE.Mesh(extrude([
+    [-1.35, 0.98], [-0.75, 1.38], [-0.1, 1.5], [0.35, 1.47], [1.05, 1.0],
+  ], 1.58, 0.12), glass)
+  // carbon skirt and diffuser
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.14, 3.7), carbon)
+  skirt.position.y = 0.3
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 0.35), carbon)
+  splitter.position.set(0, 0.24, 2.2)
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 0.2), carbon)
+  diffuser.position.set(0, 0.36, -2.13)
+  // side air intakes behind the doors
+  const intakes = [-1, 1].map((sx) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.75), carbon)
+    m.position.set(sx * 1.08, 0.66, -0.55)
+    m.rotation.y = sx * 0.12
+    return m
+  })
+  // twin black racing stripes over the hood and the rear deck
+  const stripes = [-0.22, 0.22].flatMap((x) => {
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 1.15), carbon)
+    hood.position.set(x, 0.93, 1.45)
+    hood.rotation.x = 0.27
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.8), carbon)
+    deck.position.set(x, 1.05, -1.55)
+    return [hood, deck]
+  })
+  // rear wing
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.06, 0.42), carbon)
+  wing.position.set(0, 1.36, -1.78)
+  wing.rotation.x = -0.08
+  const struts = [-0.6, 0.6].map((x) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.16), carbon)
+    m.position.set(x, 1.18, -1.74)
+    return m
+  })
+  const endplates = [-1, 1].map((sx) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.48), carbon)
+    m.position.set(sx * 1.03, 1.38, -1.78)
+    return m
+  })
+  // lights: slim headlight blades and a full-width tail light bar
+  const head = mat('#ffffff', { emissive: '#e8f3ff', emissiveIntensity: 1.4 })
+  const lights = [-1, 1].map((sx) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 0.1), head)
+    l.position.set(sx * 0.66, 0.76, 2.02)
+    l.rotation.set(-0.45, sx * 0.35, 0)
+    return l
+  })
+  const beacon = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.08), mat('#ff2a2a', { emissive: '#ff1010', emissiveIntensity: 0.9 }))
+  beacon.position.set(0, 0.86, -2.16)
+  const exhausts = [-0.18, 0.18].map((x) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.9, roughness: 0.3 }))
+    m.rotation.x = Math.PI / 2
+    m.position.set(x, 0.5, -2.2)
+    return m
+  })
+  const mirrors = [-1, 1].map((sx) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.16), paint)
+    m.position.set(sx * 0.92, 1.08, 0.65)
+    return m
+  })
+  body.add(shell, canopy, skirt, splitter, diffuser, wing, beacon, ...intakes, ...stripes, ...struts, ...endplates, ...lights, ...exhausts, ...mirrors)
+
+  // wheels: tyre, multi-spoke alloy, yellow brake caliper (the caliper doesn't spin)
   const wheels: THREE.Mesh[] = []
-  const wg = new THREE.CylinderGeometry(0.58, 0.58, 0.5, 14)
-  wg.rotateZ(Math.PI / 2)
-  const wm = mat('#20262e')
-  for (const [x, z] of [[-1.2, 1.1], [1.2, 1.1], [-1.2, -1.15], [1.2, -1.15]]) {
-    const w = new THREE.Mesh(wg, wm)
-    w.position.set(x, 0.58, z)
-    const hub = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.3, 0.3), yellow)
-    w.add(hub)
+  const R = 0.5
+  const tyreGeo = new THREE.CylinderGeometry(R, R, 0.42, 24)
+  tyreGeo.rotateZ(Math.PI / 2)
+  const tyre = new THREE.MeshStandardMaterial({ color: '#1a1d22', roughness: 0.9 })
+  const alloy = new THREE.MeshStandardMaterial({ color: '#2b3038', metalness: 0.85, roughness: 0.3 })
+  const rimGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.44, 24)
+  rimGeo.rotateZ(Math.PI / 2)
+  const spokeGeo = new THREE.BoxGeometry(0.46, 0.6, 0.07)
+  const caliperMat = mat(SIGNAL, { flatShading: false })
+  for (const [x, z] of [[-1.1, 1.28], [1.1, 1.28], [-1.1, -1.25], [1.1, -1.25]]) {
+    const w = new THREE.Mesh(tyreGeo, tyre)
+    w.position.set(x, R, z)
+    w.add(new THREE.Mesh(rimGeo, alloy))
+    for (let k = 0; k < 5; k++) {
+      const sp = new THREE.Mesh(spokeGeo, alloy)
+      sp.rotation.x = (k / 5) * Math.PI
+      w.add(sp)
+    }
     wheels.push(w)
     root.add(w)
+    const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.2), caliperMat)
+    caliper.position.set(x * 0.93, R + 0.12, z - 0.12)
+    root.add(caliper)
   }
   shadowy(root)
   return { root, body, wheels, beacon }
+}
+
+// ── jump ramps on the ring road ─────────────────────────────
+// A tabletop: climb, short flat deck, run-out down the other side, so it works from either direction.
+export const RAMP = { up: 5.5, top: 2, h: 1.7, w: 7 }
+export interface Ramp { p: THREE.Vector3; t: THREE.Vector3; n: THREE.Vector3; mesh: THREE.Group }
+/** Height of a ramp's surface at a point (0 when off it). */
+export function rampHeight(r: Ramp, x: number, z: number) {
+  const dx = x - r.p.x
+  const dz = z - r.p.z
+  const v = dx * r.n.x + dz * r.n.z
+  if (Math.abs(v) > RAMP.w / 2) return 0
+  const u = Math.abs(dx * r.t.x + dz * r.t.z) // same both ways
+  const half = RAMP.top / 2
+  if (u <= half) return RAMP.h
+  if (u >= half + RAMP.up) return 0
+  return RAMP.h * (1 - (u - half) / RAMP.up)
+}
+function chevronTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const x = c.getContext('2d')!
+  x.fillStyle = SIGNAL
+  x.fillRect(0, 0, 64, 64)
+  x.fillStyle = INK
+  for (let i = -64; i < 128; i += 32) {
+    x.beginPath()
+    x.moveTo(i, 64)
+    x.lineTo(i + 16, 64)
+    x.lineTo(i + 80, 0)
+    x.lineTo(i + 64, 0)
+    x.fill()
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(0.6, 0.6)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+/** A ramp at a polar position; `turn` rotates it away from running along the circle. */
+export function buildRamp(scene: THREE.Scene, angle: number, radius: number, turn = 0): Ramp {
+  const { up, top, h, w } = RAMP
+  const sh = new THREE.Shape()
+  sh.moveTo(-top / 2 - up, 0)
+  sh.lineTo(-top / 2, h)
+  sh.lineTo(top / 2, h)
+  sh.lineTo(top / 2 + up, 0)
+  sh.closePath()
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false })
+  geo.translate(0, 0, -w / 2)
+  const sides = new THREE.MeshStandardMaterial({ map: chevronTexture(), roughness: 0.7 })
+  const deck = new THREE.MeshStandardMaterial({ color: '#4a5563', roughness: 0.85 })
+  const mesh = new THREE.Group()
+  mesh.add(new THREE.Mesh(geo, [sides, deck]))
+  // yellow edge lines along the driving surface
+  const edgeMat = new THREE.MeshBasicMaterial({ color: SIGNAL })
+  const slope = Math.atan2(h, up)
+  const len = Math.hypot(up, h)
+  for (const z of [-w / 2 + 0.25, w / 2 - 0.25]) {
+    for (const [l, cx, cy, rot] of [[len, -top / 2 - up / 2, h / 2, slope], [top, 0, h, 0], [len, top / 2 + up / 2, h / 2, -slope]]) {
+      const e = new THREE.Mesh(new THREE.BoxGeometry(l, 0.03, 0.22), edgeMat)
+      e.position.set(cx, cy + 0.02, z)
+      e.rotation.z = rot
+      mesh.add(e)
+    }
+  }
+  const p = new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius)
+  const t = new THREE.Vector3(-Math.sin(angle + turn), 0, Math.cos(angle + turn))
+  const n = new THREE.Vector3(Math.cos(angle + turn), 0, Math.sin(angle + turn))
+  mesh.position.copy(p)
+  mesh.rotation.y = Math.atan2(-t.z, t.x) // the shape's x axis runs along the road
+  shadowy(mesh)
+  scene.add(mesh)
+  return { p, t, n, mesh }
 }
 
 // ── cones you can knock over ────────────────────────────────
