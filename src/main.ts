@@ -1,7 +1,7 @@
 import './style.css'
 import * as THREE from 'three'
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
-import { districts, profile, projects, specializations, totalSkills, wordpressSites, type District } from './data'
+import { districts, profile, projects, specializations, totalSkills, wordpressSites, resume, experience, education, certifications, resumeSkills, resumeProjects, type District } from './data'
 import { Sound } from './audio'
 import { icons } from './icons'
 
@@ -337,52 +337,52 @@ const sheetIds = ['resume', 'map', 'contact'] as const
 type SheetId = (typeof sheetIds)[number]
 let lastFocus: HTMLElement | null = null
 
+/**
+ * Plain, single-column résumé that applicant tracking systems parse cleanly:
+ * standard section headings, real text (no icons or tags), links written out, no tables or columns.
+ */
 function renderResume() {
-  const tags = (items: string[]) => `<ul class="r-tags">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
-  return `<div class="paper resume-paper">
+  const link = (href: string, text = prettyUrl(href)) => `<a href="${esc(href)}"${href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(text)}</a>`
+  const contact = [
+    resume.location && esc(resume.location),
+    resume.phone && `<a href="tel:${esc(resume.phone.replace(/[^+\d]/g, ''))}">${esc(resume.phone)}</a>`,
+    link(`mailto:${profile.email}`, profile.email),
+    ...profile.links.map((l) => link(l.href)),
+  ].filter(Boolean)
+  const section = (title: string, body: string) => (body ? `<section class="ats-sec"><h2>${title}</h2>${body}</section>` : '')
+  const bullets = (items: string[]) => `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+  return `<div class="paper resume-paper ats">
     <div class="r-actions no-print">
       <button class="btn primary small" data-print>Save as PDF</button>
       <button class="btn light small" data-close>Close</button>
     </div>
-    <header class="r-head">
-      <h2>${esc(profile.fullName)}</h2>
-      <p class="r-role">${esc(profile.role)}, ${profile.years} years</p>
-      <p class="sub">${esc(profile.summary)}</p>
-      ${socials()}
+    <header class="ats-head">
+      <h1>${esc(profile.fullName)}</h1>
+      <p class="ats-headline">${esc(resume.headline)}</p>
+      <p class="ats-contact">${contact.join('<span class="sep" aria-hidden="true"> | </span>')}</p>
     </header>
 
-    <section class="r-block">
-      <h3>Core specializations</h3>
-      <ul class="r-tags r-spec-tags">${specializations.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-    </section>
+    ${section('Professional Summary', `<p>${esc(resume.summary)}</p>`)}
 
-    <section class="r-block">
-      <h3>Selected projects</h3>
-      <div class="r-projects">
-        ${projects.map((pr) => `<article style="--c:${pr.color}">
-          <p class="r-kind">${esc(pr.kind)}</p>
-          <h4><a href="${esc(pr.live ?? pr.repo)}" target="_blank" rel="noopener">${esc(pr.name)}</a></h4>
-          <p>${esc(pr.line)}</p>
-          ${tags(pr.stack)}
-          <p class="r-links"><a href="${esc(pr.repo)}" target="_blank" rel="noopener">${esc(prettyUrl(pr.repo))}</a>${pr.live ? `<a href="${esc(pr.live)}" target="_blank" rel="noopener">${esc(prettyUrl(pr.live))}</a>` : ''}</p>
-        </article>`).join('')}
-      </div>
-    </section>
+    ${section('Technical Skills', `<ul class="ats-skills">${resumeSkills.map((g) => `<li><strong>${esc(g.group)}:</strong> ${g.items.map(esc).join(', ')}</li>`).join('')}</ul>`)}
 
-    <section class="r-block">
-      <h3>Live WordPress sites</h3>
-      <ul class="r-live">${wordpressSites.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.note)}</span><i>${esc(prettyUrl(l.url))}</i></a></li>`).join('')}</ul>
-    </section>
+    ${section('Professional Experience', experience.map((j) => `<div class="ats-item">
+      <h3>${esc(j.title)}, ${esc(j.company)}</h3>
+      <p class="ats-meta">${[j.location, `${j.start} - ${j.end}`].filter(Boolean).map((x) => esc(x!)).join(' | ')}</p>
+      ${bullets(j.points)}
+    </div>`).join(''))}
 
-    <section class="r-block">
-      <h3>Skills</h3>
-      <div class="r-skills">
-        ${districts.map((d) => `<div class="r-skill" style="--c:${d.color}">
-          <div class="r-skill-head"><h4>${esc(d.title)}</h4><p>${esc(d.line)}</p></div>
-          ${tags(d.skills)}
-        </div>`).join('')}
-      </div>
-    </section>
+    ${section('Key Projects', `<ul class="ats-projects">${resumeProjects.map((r) => {
+      const pr = projects.find((x) => x.id === r.id)!
+      return `<li><strong>${esc(pr.name)}</strong> (${pr.stack.map(esc).join(', ')}): ${esc(r.text)} ${link(pr.live ?? pr.repo)}</li>`
+    }).join('')}</ul>
+      <p class="ats-more">More projects: ${link(profile.links.find((l) => l.icon === 'github')!.href)}</p>`)}
+
+    ${section('WordPress Websites Delivered', `<p>${wordpressSites.map((l) => `${esc(l.name)} (${link(l.url)})`).join(', ')}</p>`)}
+
+    ${section('Education', education.map((e) => `<p><strong>${esc(e.degree)}</strong>, ${esc(e.school)}${e.year ? `, ${esc(e.year)}` : ''}</p>`).join(''))}
+
+    ${section('Certifications', certifications.length ? bullets(certifications) : '')}
   </div>`
 }
 function renderMap() {
@@ -436,7 +436,13 @@ function closeSheets() {
   return any
 }
 const sheetOpen = () => sheetIds.some((id) => !$(id).hidden)
-addEventListener('beforeprint', () => { if ($('resume').hidden) openSheet('resume') })
+let screenTitle = document.title
+addEventListener('beforeprint', () => {
+  if ($('resume').hidden) openSheet('resume')
+  screenTitle = document.title
+  document.title = `${profile.fullName} Resume` // becomes the PDF file name
+})
+addEventListener('afterprint', () => (document.title = screenTitle))
 
 for (const id of sheetIds) {
   $(id).addEventListener('click', (e) => {

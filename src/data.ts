@@ -4,8 +4,7 @@
 
 export const profile = {
   name: 'Manish',
-  // TODO: add your surname, it is used in the résumé header and page title
-  fullName: 'Manish',
+  fullName: 'Manish Tiwari',
   role: 'Full-stack engineer',
   years: 13,
   summary:
@@ -17,6 +16,113 @@ export const profile = {
     { label: 'Freelancer', icon: 'freelancer', href: 'https://www.freelancer.com/u/atom0214' },
   ],
 }
+
+// ─────────────────────────────────────────────────────────────
+//  Résumé details. Applicant tracking systems (ATS) look for these
+//  sections; anything left empty is simply left off the résumé.
+// ─────────────────────────────────────────────────────────────
+export const resume = {
+  headline: 'Senior Full Stack Developer | PHP, Laravel, WordPress, React, Next.js, AWS, AI Automation',
+  // Kept out of the public repo: set VITE_RESUME_PHONE in .env.local and in Vercel's environment variables.
+  phone: (import.meta.env.VITE_RESUME_PHONE as string | undefined) ?? '',
+  location: 'Varanasi, Uttar Pradesh, India (Open to remote)',
+  summary:
+    'Senior Full Stack Developer and Web Development Manager with 13+ years of experience building and running web applications end to end: frontend, APIs, databases, cloud infrastructure and AI automation. ' +
+    'Delivers custom WordPress, PHP/Laravel and React/Next.js products, manages 20+ client servers, deploys and secures applications on AWS and Linux with Docker and CI/CD, ' +
+    'and builds AI agents with the OpenAI API that qualify leads and automate business workflows.',
+}
+
+export interface Job {
+  title: string // e.g. 'Senior Full-Stack Developer'
+  company: string
+  location?: string // e.g. 'Remote'
+  start: string // e.g. 'Jan 2019'
+  end: string // e.g. 'Present'
+  points: string[] // results, ideally with numbers: 'Cut page load time by 60% for ...'
+}
+export const experience: Job[] = [
+  {
+    title: 'Web Development Manager',
+    company: 'Jai Veeru Creatives',
+    location: 'Remote',
+    start: 'June 2023',
+    end: 'Present',
+    points: [
+      'Lead a team of 5 junior developers through end-to-end development of web applications using PHP, Next.js, and modern frontend technologies, from requirements through deployment.',
+      'Manage 20+ client servers, from VPS to cPanel hosting: Linux administration, deployments, DNS, SSL, backups, and production infrastructure.',
+      'Improve application performance through caching, CDN integration, and database tuning.',
+      'Work directly with international clients to gather requirements and deliver technical solutions, SaaS products, and business automation systems.',
+    ],
+  },
+  {
+    title: 'Full Stack Developer',
+    company: 'Freelance',
+    location: 'Remote',
+    start: 'July 2021',
+    end: 'June 2023',
+    points: [
+      'Delivered SaaS applications, WordPress websites, and custom PHP applications for international clients.',
+      'Integrated payment gateways and third-party APIs; managed projects from planning through deployment.',
+      'Provided hosting support, server management, and ongoing application maintenance.',
+    ],
+  },
+  {
+    title: 'Lead Web Developer',
+    company: 'Appropriate Pvt Ltd',
+    start: 'February 2017',
+    end: 'June 2021',
+    points: [
+      'Led a team of 3 developers and designed enterprise web applications.',
+      'Reviewed code, mentored junior developers, and managed client meetings and technical planning.',
+    ],
+  },
+  {
+    title: 'PHP Developer',
+    company: 'TopologyPro',
+    start: 'October 2015',
+    end: 'January 2017',
+    points: ['Developed custom PHP applications, built CodeIgniter and WordPress solutions, integrated APIs, and maintained production applications.'],
+  },
+  {
+    title: 'PHP Developer',
+    company: 'Tech Info Solution',
+    start: 'May 2013',
+    end: 'September 2015',
+    points: ['Developed dynamic web applications using PHP and JavaScript; strengthened backend architecture and debugging capabilities.'],
+  },
+]
+
+export interface School { degree: string; school: string; year?: string }
+export const education: School[] = [
+  { degree: 'Master of Computer Applications (MCA)', school: 'Geetanjali Institute of Technical Studies (GITS), Udaipur, Rajasthan', year: '2010 - 2013' },
+  { degree: 'Bachelor of Computer Applications (BCA)', school: 'Rajarshi School of Management & Technology (RSMT), Varanasi, Uttar Pradesh', year: '2007 - 2010' },
+]
+
+export const certifications: string[] = []
+
+// Skills as the résumé lists them: each keyword once, grouped the way recruiters search.
+// (The 3D site shows the full list per building; this is the short version for ATS.)
+export const resumeSkills: { group: string; items: string[] }[] = [
+  { group: 'Languages & Frameworks', items: ['PHP', 'Laravel', 'CodeIgniter', 'CakePHP', 'Yii', 'JavaScript (ES6+)', 'TypeScript', 'Node.js', 'Express.js', 'React.js', 'Next.js', 'jQuery', 'HTML5', 'CSS3', 'Tailwind CSS', 'Bootstrap'] },
+  { group: 'WordPress & E-commerce', items: ['WordPress', 'Custom Theme & Plugin Development', 'Hooks & Filters', 'Custom Post Types', 'Elementor', 'WooCommerce', 'Shopify'] },
+  { group: 'APIs & Architecture', items: ['REST API Development', 'Third-Party API Integration', 'Payment Gateway Integration (Stripe, Razorpay, PayPal)', 'Authentication & Authorization', 'MVC', 'OOP', 'System Design'] },
+  { group: 'Databases', items: ['MySQL', 'MariaDB', 'SQLite', 'MongoDB', 'Prisma ORM', 'Database Design', 'Query Optimization', 'Indexing', 'Backup & Recovery'] },
+  { group: 'AI & Automation', items: ['OpenAI API', 'LLM Integration', 'Generative AI', 'AI Agents', 'Conversational AI', 'WhatsApp Business API', 'Workflow Automation'] },
+  { group: 'Cloud & DevOps', items: ['AWS (EC2, S3, IAM, SES, SQS, SNS, CloudWatch, Systems Manager)', 'Docker', 'Docker Compose', 'CI/CD', 'GitHub Actions', 'Git', 'Linux Server Administration', 'Nginx', 'Apache', 'VPS', 'DNS', 'SSL/TLS', 'Plesk', 'CloudPanel'] },
+  { group: 'Security & Performance', items: ['Server Hardening', 'Firewall Configuration', 'Content Security Policy (CSP)', 'HSTS', 'Malware Removal', 'Caching', 'CDN Integration', 'Website Speed Optimization', 'Server & Uptime Monitoring'] },
+  { group: 'Testing & Analytics', items: ['Playwright', 'End-to-End (E2E) Testing', 'API Testing', 'Regression Testing', 'Cross-Browser Testing', 'Postman', 'Google Analytics', 'Google Tag Manager', 'Mixpanel', 'Technical SEO'] },
+  { group: 'Leadership', items: ['Technical Leadership', 'Team Management', 'Mentoring', 'Code Review', 'Project Planning', 'Client Communication', 'Requirement Analysis'] },
+]
+
+// Projects as the résumé lists them: one line each, the rest is on the 3D site.
+export const resumeProjects: { id: string; text: string }[] = [
+  { id: 'sitewatch', text: 'Monitoring platform for agencies: uptime, SSL and domain expiry, server CPU, RAM and disk over SSH, Docker and WordPress health, Core Web Vitals via Playwright, and multi-channel alerts with GPT-4 root-cause notes.' },
+  { id: 'realestate-ai', text: 'Multi-tenant AI SaaS with an embeddable chat widget that qualifies leads and extracts contact details; Stripe subscriptions, plan limits and role-based access.' },
+  { id: 'payments', text: 'Claims reporting dashboard with 30+ SQL-side filters, streaming CSV and XLSX exports, four user roles, audit logging and hardened queries.' },
+  { id: 'heavens-kitchen', text: 'Multi-outlet restaurant ordering platform with nearest-outlet detection, real-time order tracking, admin and outlet dashboards, inventory and table booking.' },
+  { id: 'downtimealert', text: 'Micro SaaS that checks websites every 60 seconds and emails owners the moment a site goes down; JWT accounts per user.' },
+]
+
 
 export const specializations = [
   'Full Stack Web Application Development',
@@ -160,7 +266,7 @@ export const districts: District[] = [
     line: 'The daily kit: editor, terminal, package managers and the API client.',
     color: '#6B7B8C',
     cols: 2, rows: 2,
-    skills: ['Visual Studio Code', 'Postman', 'Git', 'GitHub', 'Docker Desktop', 'Composer', 'npm', 'Prisma', 'SSH', 'Linux CLI', 'GitHub Actions', 'VS Code Extensions & Development Tooling'],
+    skills: ['Visual Studio Code', 'Postman', 'Docker Desktop', 'Composer', 'npm', 'VS Code Extensions & Development Tooling'],
   },
   {
     id: 'architecture',
