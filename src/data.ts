@@ -26,7 +26,7 @@ export const resume = {
   headline: 'Senior Full Stack Engineer | GenAI & LLM Agents | TypeScript, Next.js, PHP, AWS',
   // Kept out of the public repo: set VITE_RESUME_PHONE in .env.local and in Vercel's environment variables.
   phone: (import.meta.env.VITE_RESUME_PHONE as string | undefined) ?? '',
-  location: 'Varanasi, Uttar Pradesh, India (Open to Relocation: Bengaluru / Remote)',
+  location: 'Varanasi, Uttar Pradesh, India (Open to Relocation / Remote)',
   summary:
     'Senior Full Stack Engineer with 13+ years of experience designing, building, and operating production web systems end-to-end across frontend, APIs, databases, cloud infrastructure (AWS), and AI automation. ' +
     'Builds LLM-powered agents with the OpenAI API, including a multi-tenant AI SaaS that qualifies leads and extracts structured contact data from conversations. ' +
