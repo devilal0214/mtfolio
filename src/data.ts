@@ -10,6 +10,7 @@ export const profile = {
   summary:
     'I have spent 13 years building and running web software end to end: the interface, the API behind it, the database under that, the server it lives on, and lately the AI agents that talk to its users.',
   email: 'manish0214@gmail.com',
+  site: 'https://www.manisht.site', // also in index.html and README.md
   links: [
     { label: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/mt0214/' },
     { label: 'GitHub', icon: 'github', href: 'https://github.com/devilal0214' },

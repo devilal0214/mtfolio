@@ -408,6 +408,7 @@ function renderResume() {
     resume.location && esc(resume.location),
     resume.phone && `<a href="tel:${esc(resume.phone.replace(/[^+\d]/g, ''))}">${esc(resume.phone)}</a>`,
     link(`mailto:${profile.email}`, profile.email),
+    link(profile.site, profile.site.replace(/^https?:\/\//, '')),
     ...profile.links.filter((l) => l.icon !== 'freelancer').map((l) => link(l.href)),
   ].filter(Boolean)
   const section = (title: string, body: string) => (body ? `<section class="ats-sec"><h2>${title}</h2>${body}</section>` : '')

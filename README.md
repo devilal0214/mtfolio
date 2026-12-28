@@ -1,5 +1,7 @@
 # Manish — portfolio
 
+**Live: [www.manisht.site](https://www.manisht.site)**
+
 A drivable 3D construction lot. Each building is one discipline, each block one skill.
 Drive onto a pad to raise a building; hover (or tap) a block to see its skill.
 The plain résumé (R) has everything in text and prints to PDF.
