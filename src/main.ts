@@ -1,7 +1,7 @@
 import './style.css'
 import * as THREE from 'three'
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
-import { districts, profile, projects, specializations, totalSkills, wordpressSites, resume, experience, education, certifications, resumeSkills, resumeProjects, type District } from './data'
+import { districts, profile, projects, specializations, totalSkills, resume, experience, education, certifications, resumeSkills, resumeProjects, type District } from './data'
 import { Sound } from './audio'
 import { icons } from './icons'
 
@@ -408,7 +408,7 @@ function renderResume() {
     resume.location && esc(resume.location),
     resume.phone && `<a href="tel:${esc(resume.phone.replace(/[^+\d]/g, ''))}">${esc(resume.phone)}</a>`,
     link(`mailto:${profile.email}`, profile.email),
-    ...profile.links.map((l) => link(l.href)),
+    ...profile.links.filter((l) => l.icon !== 'freelancer').map((l) => link(l.href)),
   ].filter(Boolean)
   const section = (title: string, body: string) => (body ? `<section class="ats-sec"><h2>${title}</h2>${body}</section>` : '')
   const bullets = (items: string[]) => `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
@@ -438,8 +438,6 @@ function renderResume() {
       return `<li><strong>${esc(pr.name)}</strong> (${pr.stack.map(esc).join(', ')}): ${esc(r.text)} ${link(pr.live ?? pr.repo)}</li>`
     }).join('')}</ul>
       <p class="ats-more">More projects: ${link(profile.links.find((l) => l.icon === 'github')!.href)}</p>`)}
-
-    ${section('WordPress Websites Delivered', `<p>${wordpressSites.map((l) => `${esc(l.name)} (${link(l.url)})`).join(', ')}</p>`)}
 
     ${section('Education', education.map((e) => `<p><strong>${esc(e.degree)}</strong>, ${esc(e.school)}${e.year ? `, ${esc(e.year)}` : ''}</p>`).join(''))}
 

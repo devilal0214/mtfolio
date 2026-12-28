@@ -22,14 +22,15 @@ export const profile = {
 //  sections; anything left empty is simply left off the résumé.
 // ─────────────────────────────────────────────────────────────
 export const resume = {
-  headline: 'Senior Full Stack Developer | PHP, Laravel, WordPress, React, Next.js, AWS, AI Automation',
+  headline: 'Senior Full Stack Engineer | GenAI & LLM Agents | TypeScript, Next.js, PHP, AWS',
   // Kept out of the public repo: set VITE_RESUME_PHONE in .env.local and in Vercel's environment variables.
   phone: (import.meta.env.VITE_RESUME_PHONE as string | undefined) ?? '',
-  location: 'Varanasi, Uttar Pradesh, India (Open to remote)',
+  location: 'Varanasi, Uttar Pradesh, India (Open to Relocation: Bengaluru / Remote)',
   summary:
-    'Senior Full Stack Developer and Web Development Manager with 13+ years of experience building and running web applications end to end: frontend, APIs, databases, cloud infrastructure and AI automation. ' +
-    'Delivers custom WordPress, PHP/Laravel and React/Next.js products, manages 20+ client servers, deploys and secures applications on AWS and Linux with Docker and CI/CD, ' +
-    'and builds AI agents with the OpenAI API that qualify leads and automate business workflows.',
+    'Senior Full Stack Engineer with 13+ years of experience designing, building, and operating production web systems end-to-end across frontend, APIs, databases, cloud infrastructure (AWS), and AI automation. ' +
+    'Builds LLM-powered agents with the OpenAI API, including a multi-tenant AI SaaS that qualifies leads and extracts structured contact data from conversations. ' +
+    'Experienced in system design, AWS (EC2, S3, IAM, SQS, SNS, CloudWatch), Docker, and CI/CD, with a strong focus on reliability, monitoring, security, and operational excellence. ' +
+    'Has led and mentored teams of up to 5 engineers through code reviews, design discussions, and delivery.',
 }
 
 export interface Job {
@@ -42,28 +43,40 @@ export interface Job {
 }
 export const experience: Job[] = [
   {
+    title: 'Independent Software Consultant',
+    company: 'Jersey-based Technology Company',
+    location: 'Remote',
+    start: 'August 2024',
+    end: 'Present',
+    points: [
+      'Architected and deployed an AI agent product on AWS EC2, hardening the production environment with strict IAM access controls, firewall rules, TLS, and security headers.',
+      'Planned and executed the migration of a payments platform from shared infrastructure to a dedicated production server.',
+      'Built production monitoring, alerting, and Playwright end-to-end QA automation across two production environments.',
+      'Administer Nginx web, form, and API services and tune MariaDB for high-reliability production workloads.',
+    ],
+  },
+  {
     title: 'Web Development Manager',
     company: 'Jai Veeru Creatives',
     location: 'Remote',
     start: 'June 2023',
-    end: 'Present',
+    end: 'December 2026',
     points: [
-      'Lead a team of 5 junior developers through end-to-end development of web applications using PHP, Next.js, and modern frontend technologies, from requirements through deployment.',
-      'Manage 20+ client servers, from VPS to cPanel hosting: Linux administration, deployments, DNS, SSL, backups, and production infrastructure.',
-      'Improve application performance through caching, CDN integration, and database tuning.',
-      'Work directly with international clients to gather requirements and deliver technical solutions, SaaS products, and business automation systems.',
+      'Led a team of 5 junior developers through end-to-end development of web applications using PHP, Next.js, and modern frontend technologies, from requirements through deployment.',
+      'Managed 20+ client servers (VPS and cPanel hosting): Linux administration, deployments, DNS, SSL/TLS, backups, and production infrastructure.',
+      'Improved application performance through caching, CDN integration, and database tuning.',
+      'Worked directly with international clients to gather requirements and deliver SaaS products and business automation systems.',
     ],
   },
   {
-    title: 'Full Stack Developer',
-    company: 'Freelance',
+    title: 'Full Stack Developer (Freelance)',
+    company: 'Independent',
     location: 'Remote',
     start: 'July 2021',
     end: 'June 2023',
     points: [
-      'Delivered SaaS applications, WordPress websites, and custom PHP applications for international clients.',
-      'Integrated payment gateways and third-party APIs; managed projects from planning through deployment.',
-      'Provided hosting support, server management, and ongoing application maintenance.',
+      'Delivered SaaS applications and custom PHP and WordPress applications for international clients.',
+      'Integrated payment gateways and third-party APIs; managed projects from planning through deployment and ongoing maintenance.',
     ],
   },
   {
@@ -73,29 +86,29 @@ export const experience: Job[] = [
     end: 'June 2021',
     points: [
       'Led a team of 3 developers and designed enterprise web applications.',
-      'Reviewed code, mentored junior developers, and managed client meetings and technical planning.',
+      'Reviewed code, mentored junior developers, and ran client meetings and technical planning.',
     ],
   },
   {
     title: 'PHP Developer',
-    company: 'TopologyPro',
+    company: 'Topology Pro',
     start: 'October 2015',
     end: 'January 2017',
-    points: ['Developed custom PHP applications, built CodeIgniter and WordPress solutions, integrated APIs, and maintained production applications.'],
+    points: ['Developed custom PHP, CodeIgniter, and WordPress applications, integrated APIs, and maintained production applications.'],
   },
   {
     title: 'PHP Developer',
     company: 'Tech Info Solution',
     start: 'May 2013',
     end: 'September 2015',
-    points: ['Developed dynamic web applications using PHP and JavaScript; strengthened backend architecture and debugging capabilities.'],
+    points: ['Developed dynamic web applications using PHP and JavaScript; strengthened backend architecture and debugging skills.'],
   },
 ]
 
 export interface School { degree: string; school: string; year?: string }
 export const education: School[] = [
-  { degree: 'Master of Computer Applications (MCA)', school: 'Geetanjali Institute of Technical Studies (GITS), Udaipur, Rajasthan', year: '2010 - 2013' },
-  { degree: 'Bachelor of Computer Applications (BCA)', school: 'Rajarshi School of Management & Technology (RSMT), Varanasi, Uttar Pradesh', year: '2007 - 2010' },
+  { degree: 'Master of Computer Applications (MCA)', school: 'Geetanjali Institute of Technical Studies, Udaipur, Rajasthan', year: '2010 - 2013' },
+  { degree: 'Bachelor of Computer Applications (BCA)', school: 'Rajarshi School of Management & Technology, Varanasi, Uttar Pradesh', year: '2007 - 2010' },
 ]
 
 export const certifications: string[] = []
@@ -103,26 +116,26 @@ export const certifications: string[] = []
 // Skills as the résumé lists them: each keyword once, grouped the way recruiters search.
 // (The 3D site shows the full list per building; this is the short version for ATS.)
 export const resumeSkills: { group: string; items: string[] }[] = [
-  { group: 'Languages & Frameworks', items: ['PHP', 'Laravel', 'CodeIgniter', 'CakePHP', 'Yii', 'JavaScript (ES6+)', 'TypeScript', 'Node.js', 'Express.js', 'React.js', 'Next.js', 'jQuery', 'HTML5', 'CSS3', 'Tailwind CSS', 'Bootstrap'] },
-  { group: 'WordPress & E-commerce', items: ['WordPress', 'Custom Theme & Plugin Development', 'Hooks & Filters', 'Custom Post Types', 'Elementor', 'WooCommerce', 'Shopify'] },
-  { group: 'APIs & Architecture', items: ['REST API Development', 'Third-Party API Integration', 'Payment Gateway Integration (Stripe, Razorpay, PayPal)', 'Authentication & Authorization', 'MVC', 'OOP', 'System Design'] },
-  { group: 'Databases', items: ['MySQL', 'MariaDB', 'SQLite', 'MongoDB', 'Prisma ORM', 'Database Design', 'Query Optimization', 'Indexing', 'Backup & Recovery'] },
-  { group: 'AI & Automation', items: ['OpenAI API', 'LLM Integration', 'Generative AI', 'AI Agents', 'Conversational AI', 'WhatsApp Business API', 'Workflow Automation'] },
-  { group: 'Cloud & DevOps', items: ['AWS (EC2, S3, IAM, SES, SQS, SNS, CloudWatch, Systems Manager)', 'Docker', 'Docker Compose', 'CI/CD', 'GitHub Actions', 'Git', 'Linux Server Administration', 'Nginx', 'Apache', 'VPS', 'DNS', 'SSL/TLS', 'Plesk', 'CloudPanel'] },
-  { group: 'Security & Performance', items: ['Server Hardening', 'Firewall Configuration', 'Content Security Policy (CSP)', 'HSTS', 'Malware Removal', 'Caching', 'CDN Integration', 'Website Speed Optimization', 'Server & Uptime Monitoring'] },
-  { group: 'Testing & Analytics', items: ['Playwright', 'End-to-End (E2E) Testing', 'API Testing', 'Regression Testing', 'Cross-Browser Testing', 'Postman', 'Google Analytics', 'Google Tag Manager', 'Mixpanel', 'Technical SEO'] },
-  { group: 'Leadership', items: ['Technical Leadership', 'Team Management', 'Mentoring', 'Code Review', 'Project Planning', 'Client Communication', 'Requirement Analysis'] },
+  { group: 'Languages & Frameworks', items: ['TypeScript', 'JavaScript (ES6+)', 'Node.js', 'Express.js', 'React.js', 'Next.js', 'PHP', 'Laravel', 'CodeIgniter', 'CakePHP', 'Yii', 'HTML5', 'CSS3', 'Tailwind CSS'] },
+  { group: 'AI & LLMs', items: ['OpenAI API', 'LLM Integration', 'AI Agents', 'Conversational AI', 'Generative AI', 'Workflow Automation', 'WhatsApp Business API'] },
+  { group: 'Cloud & DevOps', items: ['AWS (EC2, S3, IAM, SES, SQS, SNS, CloudWatch, Systems Manager)', 'Docker', 'Docker Compose', 'CI/CD', 'GitHub Actions', 'Git', 'Linux Server Administration', 'Nginx', 'Apache'] },
+  { group: 'Databases', items: ['MySQL', 'MariaDB', 'MongoDB', 'SQLite', 'Prisma ORM', 'Database Design', 'Query Optimization', 'Indexing', 'Backup & Recovery'] },
+  { group: 'Architecture & APIs', items: ['System Design', 'REST APIs', 'Authentication & Authorization', 'Payment Gateways (Stripe, Razorpay, PayPal)', 'MVC', 'OOP'] },
+  { group: 'Reliability & Security', items: ['Monitoring & Alerting', 'Server Hardening', 'Firewall Configuration', 'CSP', 'HSTS', 'SSL/TLS', 'Caching', 'CDN', 'Performance Optimization'] },
+  { group: 'Testing & Leadership', items: ['Playwright', 'End-to-End Testing', 'API Testing', 'Regression Testing', 'Postman', 'Technical Leadership', 'Mentoring', 'Code Review', 'Project Planning', 'Requirement Analysis', 'Stakeholder Communication'] },
+  { group: 'Also', items: ['WordPress (custom themes & plugins)', 'WooCommerce'] },
 ]
 
 // Projects as the résumé lists them: one line each, the rest is on the 3D site.
 export const resumeProjects: { id: string; text: string }[] = [
-  { id: 'sitewatch', text: 'Monitoring platform for agencies: uptime, SSL and domain expiry, server CPU, RAM and disk over SSH, Docker and WordPress health, Core Web Vitals via Playwright, and multi-channel alerts with GPT-4 root-cause notes.' },
-  { id: 'realestate-ai', text: 'Multi-tenant AI SaaS with an embeddable chat widget that qualifies leads and extracts contact details; Stripe subscriptions, plan limits and role-based access.' },
-  { id: 'payments', text: 'Claims reporting dashboard with 30+ SQL-side filters, streaming CSV and XLSX exports, four user roles, audit logging and hardened queries.' },
-  { id: 'heavens-kitchen', text: 'Multi-outlet restaurant ordering platform with nearest-outlet detection, real-time order tracking, admin and outlet dashboards, inventory and table booking.' },
-  { id: 'downtimealert', text: 'Micro SaaS that checks websites every 60 seconds and emails owners the moment a site goes down; JWT accounts per user.' },
+  { id: 'realestate-ai', text: 'Multi-tenant AI SaaS with an embeddable chat agent that qualifies leads and extracts contact details from conversations; Stripe subscriptions, plan limits, and role-based access.' },
+  { id: 'agents-showcase', text: 'Five demo AI agents for small businesses (hotel, clinic, coaching, property, website health) that call tools to check availability, qualify leads and create bookings, each with a live chat and an owner view.' },
+  { id: 'sitewatch', text: 'Monitoring platform for uptime, SSL and domain expiry, server CPU, RAM and disk over SSH, Docker and WordPress health, and Core Web Vitals, with multi-channel alerts and GPT-4 root-cause notes.' },
+  { id: 'payments', text: 'Claims reporting dashboard with 30+ SQL-side filters, streaming CSV and XLSX exports, four user roles, audit logging, and hardened queries.' },
+  { id: 'billcraft', text: 'GST billing and point-of-sale web app for Indian businesses: HSN/SAC tax lookup, CGST/SGST/IGST split, UPI QR invoices, inventory, customer credit and GSTR report exports.' },
+  { id: 'heavens-kitchen', text: 'Multi-outlet restaurant ordering platform with nearest-outlet detection, real-time order tracking, admin dashboards, inventory, and table booking.' },
+  { id: 'downtimealert', text: 'Micro SaaS that checks websites every 60 seconds and emails owners when a site goes down; JWT-based accounts.' },
 ]
-
 
 export const specializations = [
   'Full Stack Web Application Development',
@@ -336,6 +349,36 @@ export const projects: Project[] = [
     stack: ['Next.js 15', 'React 19', 'Prisma', 'NextAuth', 'OpenAI', 'Stripe', 'Playwright'],
     repo: gh('realestate-lead-agent'),
     color: '#7A5CC2',
+  },
+  {
+    id: 'agents-showcase',
+    name: 'AI Agent Showcase',
+    kind: 'AI agents',
+    line: 'Five demo AI agents for small businesses, each with a live chat and a view of what the owner receives.',
+    points: [
+      'Hotel booking, clinic appointments, coaching admissions, property enquiries and website health checks',
+      'Agents call tools to check availability, score leads and create booking requests',
+      'Safety rules: the clinic agent refuses medical advice and flags emergencies',
+      'Rate limits, message caps and blocked private addresses keep cost and abuse in check',
+    ],
+    stack: ['Node.js', 'JavaScript', 'Claude API', 'Tool use'],
+    repo: gh('agents-showcase'),
+    color: '#1F2B3A',
+  },
+  {
+    id: 'billcraft',
+    name: 'BillCraft GST',
+    kind: 'Billing & POS',
+    line: 'A GST billing and point-of-sale app that adapts to eight types of Indian business.',
+    points: [
+      'HSN/SAC lookup fills in the GST rate and splits CGST, SGST or IGST by place of supply',
+      'A4 tax invoices, 80mm thermal receipts and kitchen tickets, with UPI QR and WhatsApp sharing',
+      'Inventory, customer credit, expenses with input tax credit, and GSTR-1 / 3B reports with CSV export',
+      'Staff roles with quick-switch PINs; data stays in the browser with JSON backup',
+    ],
+    stack: ['React 18', 'TypeScript', 'Vite', 'Tailwind CSS'],
+    repo: gh('billing-app'),
+    color: '#56677A',
   },
   {
     id: 'payments',
